@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Generation Prompt Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .search-container {
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 45px 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #2a5298;
+            box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(42, 82, 152, 0.3);
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #495057;
+            border: 2px solid #e9ecef;
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+            transform: translateY(-1px);
+        }
+
+        .filter-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .filter-tag {
+            padding: 6px 12px;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .filter-tag.active {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            border-color: transparent;
+        }
+
+        .filter-tag:hover {
+            transform: translateY(-1px);
+        }
+
+        .prompts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(450px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .prompt-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .prompt-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .prompt-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .prompt-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 8px;
+            flex: 1;
+        }
+
+        .prompt-language {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 500;
+            margin-left: 10px;
+        }
+
+        .prompt-description {
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .prompt-content {
+            background: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 15px;
+            font-family: 'Fira Code', 'Monaco', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            max-height: 250px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            white-space: pre-wrap;
+            color: #f8f8f2;
+        }
+
+        .prompt-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .prompt-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 12px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal h2 {
+            margin-bottom: 20px;
+            color: #2d3748;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #2a5298;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 200px;
+            font-family: 'Fira Code', 'Monaco', 'Courier New', monospace;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+            margin-top: 25px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .empty-state h3 {
+            margin-bottom: 10px;
+            color: #4a5568;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                grid-template-columns: 1fr;
+            }
+            
+            .prompts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .modal-content {
+                width: 95%;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💻 Code Generation Prompt Tracker</h1>
+            <p>Your personal collection of coding prompts for better development workflow</p>
+        </div>
+
+        <div class="stats" id="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalPrompts">0</div>
+                <div class="stat-label">Total Prompts</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalLanguages">0</div>
+                <div class="stat-label">Languages</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="favoritePrompts">0</div>
+                <div class="stat-label">Favorites</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="search-container">
+                <input type="text" class="search-input" id="searchInput" placeholder="Search prompts by title, language, or description...">
+                <span class="search-icon">🔍</span>
+                <div class="filter-container" id="filterContainer">
+                    <!-- Filter tags will be populated here -->
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="openModal()">
+                ➕ Add Prompt
+            </button>
+        </div>
+
+        <div class="prompts-grid" id="promptsGrid">
+            <!-- Prompts will be populated here -->
+        </div>
+
+        <div class="empty-state" id="emptyState" style="display: none;">
+            <h3>No coding prompts yet</h3>
+            <p>Start building your personal prompt collection!</p>
+        </div>
+    </div>
+
+    <!-- Modal for adding/editing prompts -->
+    <div class="modal" id="promptModal">
+        <div class="modal-content">
+            <h2 id="modalTitle">Add New Coding Prompt</h2>
+            <form id="promptForm">
+                <div class="form-group">
+                    <label for="promptTitle">Title</label>
+                    <input type="text" id="promptTitle" required placeholder="e.g., React Component Generator">
+                </div>
+                
+                <div class="form-group">
+                    <label for="promptLanguage">Language/Framework</label>
+                    <select id="promptLanguage" required>
+                        <option value="">Select language/framework</option>
+                        <option value="JavaScript">JavaScript</option>
+                        <option value="TypeScript">TypeScript</option>
+                        <option value="Python">Python</option>
+                        <option value="React">React</option>
+                        <option value="Vue">Vue</option>
+                        <option value="Angular">Angular</option>
+                        <option value="Node.js">Node.js</option>
+                        <option value="Java">Java</option>
+                        <option value="C#">C#</option>
+                        <option value="Go">Go</option>
+                        <option value="Rust">Rust</option>
+                        <option value="PHP">PHP</option>
+                        <option value="Ruby">Ruby</option>
+                        <option value="Swift">Swift</option>
+                        <option value="Kotlin">Kotlin</option>
+                        <option value="SQL">SQL</option>
+                        <option value="HTML/CSS">HTML/CSS</option>
+                        <option value="General">General</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="promptDescription">Description</label>
+                    <input type="text" id="promptDescription" placeholder="What does this prompt help you generate?">
+                </div>
+                
+                <div class="form-group">
+                    <label for="promptContent">Prompt Content</label>
+                    <textarea id="promptContent" required placeholder="Enter your coding prompt here..."></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="promptTags">Tags (comma-separated)</label>
+                    <input type="text" id="promptTags" placeholder="e.g., frontend, api, debugging, optimization">
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="promptFavorite"> Mark as favorite
+                    </label>
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Prompt</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Local storage for persistence
+        let prompts = JSON.parse(localStorage.getItem('codePrompts') || '[]');
+        let currentEditingId = null;
+
+        // Sample data to get started
+        const samplePrompts = [
+            {
+                id: 1,
+                title: "React Component Generator",
+                language: "React",
+                description: "Creates functional React components with props and TypeScript",
+                content: `Create a React functional component with the following specifications:
+
+Component name: [COMPONENT_NAME]
+Props: [LIST_PROPS_AND_TYPES]
+Functionality: [DESCRIBE_WHAT_IT_DOES]
+
+Requirements:
+- Use TypeScript for prop types
+- Include proper JSX structure
+- Add basic styling with CSS modules
+- Include prop validation
+- Add JSDoc comments
+- Follow React best practices
+
+Additional features: [ANY_SPECIAL_FEATURES]`,
+                tags: ["frontend", "typescript", "components"],
+                favorite: true,
+                dateAdded: new Date().toISOString()
+            },
+            {
+                id: 2,
+                title: "API Endpoint Creator",
+                language: "Node.js",
+                description: "Generates Express.js API endpoints with error handling",
+                content: `Create an Express.js API endpoint with the following specifications:
+
+Endpoint: [METHOD] /api/[ROUTE]
+Purpose: [DESCRIBE_PURPOSE]
+Request body: [DESCRIBE_EXPECTED_DATA]
+Response format: [DESCRIBE_RESPONSE]
+
+Requirements:
+- Include proper error handling with try-catch
+- Add input validation using express-validator
+- Include appropriate HTTP status codes
+- Add JSDoc documentation
+- Include middleware for authentication if needed
+- Follow RESTful conventions
+
+Database operations: [DESCRIBE_DB_OPERATIONS]
+Authentication required: [YES/NO]`,
+                tags: ["backend", "api", "express", "error-handling"],
+                favorite: false,
+                dateAdded: new Date().toISOString()
+            },
+            {
+                id: 3,
+                title: "Python Function Optimizer",
+                language: "Python",
+                description: "Optimizes Python functions for performance and readability",
+                content: `Analyze and optimize the following Python function:
+
+\`\`\`python
+[PASTE_FUNCTION_HERE]
+\`\`\`
+
+Please provide:
+1. Performance analysis and bottlenecks
+2. Optimized version with improvements
+3. Time/space complexity analysis
+4. Best practices recommendations
+5. Type hints if missing
+6. Documentation improvements
+7. Unit test suggestions
+
+Focus on:
+- Algorithmic efficiency
+- Memory usage
+- Code readability
+- Pythonic patterns
+- Error handling`,
+                tags: ["optimization", "analysis", "performance"],
+                favorite: false,
+                dateAdded: new Date().toISOString()
+            }
+        ];
+
+        // Initialize the app
+        function init() {
+            if (prompts.length === 0) {
+                prompts = [...samplePrompts];
+                savePrompts();
+            }
+            renderPrompts();
+            updateStats();
+            renderFilters();
+        }
+
+        // Save to localStorage
+        function savePrompts() {
+            localStorage.setItem('codePrompts', JSON.stringify(prompts));
+        }
+
+        // Render prompts grid
+        function renderPrompts(filteredPrompts = null) {
+            const grid = document.getElementById('promptsGrid');
+            const emptyState = document.getElementById('emptyState');
+            const promptsToRender = filteredPrompts || prompts;
+            
+            if (promptsToRender.length === 0) {
+                grid.style.display = 'none';
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            grid.style.display = 'grid';
+            emptyState.style.display = 'none';
+            
+            grid.innerHTML = promptsToRender.map(prompt => `
+                <div class="prompt-card">
+                    <div class="prompt-header">
+                        <div class="prompt-title">${prompt.favorite ? '⭐ ' : ''}${prompt.title}</div>
+                        <div class="prompt-language">${prompt.language}</div>
+                    </div>
+                    ${prompt.description ? `<div class="prompt-description">${prompt.description}</div>` : ''}
+                    <div class="prompt-meta">
+                        <span>📅 ${new Date(prompt.dateAdded).toLocaleDateString()}</span>
+                        ${prompt.tags.length > 0 ? `<span>🏷️ ${prompt.tags.join(', ')}</span>` : ''}
+                    </div>
+                    <div class="prompt-content">${prompt.content}</div>
+                    <div class="prompt-actions">
+                        <button class="btn btn-secondary btn-small" onclick="copyPrompt(${prompt.id})">📋 Copy</button>
+                        <button class="btn btn-secondary btn-small" onclick="toggleFavorite(${prompt.id})">${prompt.favorite ? '⭐' : '☆'}</button>
+                        <button class="btn btn-secondary btn-small" onclick="editPrompt(${prompt.id})">✏️ Edit</button>
+                        <button class="btn btn-secondary btn-small" onclick="deletePrompt(${prompt.id})">🗑️ Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Update statistics
+        function updateStats() {
+            const totalPrompts = prompts.length;
+            const languages = [...new Set(prompts.map(p => p.language))].length;
+            const favoritePrompts = prompts.filter(p => p.favorite).length;
+            
+            document.getElementById('totalPrompts').textContent = totalPrompts;
+            document.getElementById('totalLanguages').textContent = languages;
+            document.getElementById('favoritePrompts').textContent = favoritePrompts;
+        }
+
+        // Render filter tags
+        function renderFilters() {
+            const container = document.getElementById('filterContainer');
+            const languages = [...new Set(prompts.map(p => p.language))];
+            
+            container.innerHTML = `
+                <div class="filter-tag active" onclick="filterByLanguage('')">All</div>
+                <div class="filter-tag" onclick="filterByLanguage('favorite')">⭐ Favorites</div>
+                ${languages.map(lang => `
+                    <div class="filter-tag" onclick="filterByLanguage('${lang}')">${lang}</div>
+                `).join('')}
+            `;
+        }
+
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const query = e.target.value.toLowerCase();
+            const filtered = prompts.filter(prompt => 
+                prompt.title.toLowerCase().includes(query) ||
+                prompt.description.toLowerCase().includes(query) ||
+                prompt.content.toLowerCase().includes(query) ||
+                prompt.language.toLowerCase().includes(query) ||
+                prompt.tags.some(tag => tag.toLowerCase().includes(query))
+            );
+            renderPrompts(filtered);
+        });
+
+        // Filter by language
+        function filterByLanguage(language) {
+            // Update active filter
+            document.querySelectorAll('.filter-tag').forEach(tag => {
+                tag.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            if (language === '') {
+                renderPrompts();
+            } else if (language === 'favorite') {
+                const filtered = prompts.filter(prompt => prompt.favorite);
+                renderPrompts(filtered);
+            } else {
+                const filtered = prompts.filter(prompt => prompt.language === language);
+                renderPrompts(filtered);
+            }
+            
+            // Clear search
+            document.getElementById('searchInput').value = '';
+        }
+
+        // Modal functions
+        function openModal(editId = null) {
+            const modal = document.getElementById('promptModal');
+            const title = document.getElementById('modalTitle');
+            const form = document.getElementById('promptForm');
+            
+            currentEditingId = editId;
+            
+            if (editId) {
+                const prompt = prompts.find(p => p.id === editId);
+                title.textContent = 'Edit Coding Prompt';
+                document.getElementById('promptTitle').value = prompt.title;
+                document.getElementById('promptLanguage').value = prompt.language;
+                document.getElementById('promptDescription').value = prompt.description;
+                document.getElementById('promptContent').value = prompt.content;
+                document.getElementById('promptTags').value = prompt.tags.join(', ');
+                document.getElementById('promptFavorite').checked = prompt.favorite;
+            } else {
+                title.textContent = 'Add New Coding Prompt';
+                form.reset();
+            }
+            
+            modal.style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('promptModal').style.display = 'none';
+            currentEditingId = null;
+        }
+
+        // Form submission
+        document.getElementById('promptForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const title = document.getElementById('promptTitle').value;
+            const language = document.getElementById('promptLanguage').value;
+            const description = document.getElementById('promptDescription').value;
+            const content = document.getElementById('promptContent').value;
+            const tags = document.getElementById('promptTags').value.split(',').map(tag => tag.trim()).filter(tag => tag);
+            const favorite = document.getElementById('promptFavorite').checked;
+            
+            if (currentEditingId) {
+                // Edit existing prompt
+                const index = prompts.findIndex(p => p.id === currentEditingId);
+                prompts[index] = {
+                    ...prompts[index],
+                    title,
+                    language,
+                    description,
+                    content,
+                    tags,
+                    favorite
+                };
+            } else {
+                // Add new prompt
+                const newPrompt = {
+                    id: Date.now(),
+                    title,
+                    language,
+                    description,
+                    content,
+                    tags,
+                    favorite,
+                    dateAdded: new Date().toISOString()
+                };
+                prompts.push(newPrompt);
+            }
+            
+            savePrompts();
+            renderPrompts();
+            updateStats();
+            renderFilters();
+            closeModal();
+        });
+
+        // Copy prompt to clipboard
+        function copyPrompt(id) {
+            const prompt = prompts.find(p => p.id === id);
+            navigator.clipboard.writeText(prompt.content).then(() => {
+                // Visual feedback
+                event.target.textContent = '✅ Copied!';
+                setTimeout(() => {
+                    event.target.textContent = '📋 Copy';
+                }, 2000);
+            });
+        }
+
+        // Toggle favorite
+        function toggleFavorite(id) {
+            const prompt = prompts.find(p => p.id === id);
+            prompt.favorite = !prompt.favorite;
+            savePrompts();
+            renderPrompts();
+            updateStats();
+            renderFilters();
+        }
+
+        // Edit prompt
+        function editPrompt(id) {
+            openModal(id);
+        }
+
+        // Delete prompt
+        function deletePrompt(id) {
+            if (confirm('Are you sure you want to delete this prompt?')) {
+                prompts = prompts.filter(p => p.id !== id);
+                savePrompts();
+                renderPrompts();
+                updateStats();
+                renderFilters();
+            }
+        }
+
+        // Close modal when clicking outside
+        window.addEventListener('click', function(e) {
+            const modal = document.getElementById('promptModal');
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+
+        // Initialize the app when page loads
+        init();
+    </script>
+</body>
+</html>
